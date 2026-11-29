@@ -235,7 +235,7 @@ lineStyleCss style =
 -- The diagram fills have the class "fill"
 diagramToSvgWithLineStyle :: DiagramStyle -> Waterfall.Diagram -> Svg.Document
 diagramToSvgWithLineStyle lineStyle diagram = 
-    case Waterfall.diagramBoundingBox diagram of 
+    case Waterfall.axisAlignedBoundingBox2D diagram of 
         Nothing -> Svg.Document Nothing Nothing Nothing [] mempty mempty mempty mempty
         Just (lo, hi) -> 
             let 
