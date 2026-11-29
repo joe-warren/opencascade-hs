@@ -36,7 +36,8 @@ splitShapeAboutAxis shape = unsafeFromAcquire $ do
         else do
             p1 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMin bnd
             p2 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMax bnd
-            return $ if p2 ^. _x <= 0 || p1 ^. _x >= 0
+            let permittedOverlap = 1e-6
+            return $ if p2 ^. _x <= permittedOverlap || p1 ^. _x >= (negate permittedOverlap)
                 then [shape]
                 else let lo = V2 0 (p1 ^. _y)
                          hi = (p2 ^. _xy) 

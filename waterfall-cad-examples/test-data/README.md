@@ -244,6 +244,10 @@
 ![revolution of shape on axis](revolutionOfShapeOnAxis.svg)
 #### silhouette of revolution
 ![silhouette of revolution](silhouetteOfRevolution.svg)
+#### revolution touching axis, halved at bounding box centre
+![revolution touching axis, halved at bounding box centre](revolutionTouchingAxisHalved.svg)
+#### revolution of chess profile, halved at bounding box centre
+![revolution of chess profile, halved at bounding box centre](revolutionOfChessProfileHalved.svg)
 
 ## SVG
 #### read svg and make prism
