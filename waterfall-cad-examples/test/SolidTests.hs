@@ -12,12 +12,16 @@ import qualified Waterfall.TwoD.Transforms as TwoD.Transforms
 import qualified Waterfall.TwoD.Offset as TwoD.Offset
 import qualified Waterfall.Offset as Offset
 import qualified Waterfall.Path as Path
-import Linear (V2 (..), V3 (..), V4 (..), unit, zero, _x, _y, _z, (^*), normalize, identity, outer, (!-!))
+import qualified Waterfall.BoundingBox.AxisAligned as AABB
+import qualified Waterfall.BoundingBox.Oriented as OBB
+import Linear (V2 (..), V3 (..), V4 (..), unit, zero, _x, _y, _z, (^*), normalize, identity, outer, (!-!), distance, norm)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit
 import qualified Waterfall.Fillet as Fillet
 import Control.Exception (evaluate)
 import Data.Function ((&))
+import Data.List (sort)
+import Data.Maybe (isNothing)
 import Control.Monad (void)
 import Assertions
 
@@ -241,4 +245,64 @@ solidTests = testGroup "Solid"
                 ]
             ]
         ]
+    , testGroup "axisAlignedBoundingBox"
+        [ testCase "emptySolid has no bounding box" $
+            assertEqual "" Nothing (AABB.axisAlignedBoundingBox Solids.emptySolid)
+
+        , testCase "unit cube" $
+            case AABB.axisAlignedBoundingBox Solids.unitCube of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the origin" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is the opposite corner" 1e-6 0 (distance hi (V3 1 1 1))
+
+        , testCase "translated sphere" $
+            case AABB.axisAlignedBoundingBox (Transforms.translate (V3 1 2 3) Solids.unitSphere) of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is correct" 1e-6 0 (distance lo (V3 0 1 2))
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V3 2 3 4))
+
+        , testCase "aabbToSolid of rotated cube" $
+            let box = Solids.centeredCube
+                    & Transforms.rotate (unit _z) (pi/4)
+                    & AABB.axisAlignedBoundingBox
+                    & foldMap AABB.aabbToSolid
+            in assertApproxEqual "volume is 2" 1e-6 2 (Solids.volume box)
+        ]
+    , testGroup "orientedBoundingBox"
+        [ testCase "emptySolid has no bounding box" $
+            assertBool "" (isNothing (OBB.orientedBoundingBox Solids.emptySolid))
+
+        , testCase "unit cube" $
+            case OBB.orientedBoundingBox Solids.unitCube of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is correct" 1e-6 0 (distance (OBB.obbCenter obb) (V3 0.5 0.5 0.5))
+                        <> assertApproxEqual "sides are half the cube" 1e-5 0 (distance (obbSideLengths obb) (V3 0.5 0.5 0.5))
+
+        , testCase "rotated cuboid" $
+            case OBB.orientedBoundingBox rotatedCuboid of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is correct" 1e-6 0 (distance (OBB.obbCenter obb) (V3 1 2 3))
+                        <> assertApproxEqual "sides follow the cuboid" 1e-5 0 (distance (obbSideLengths obb) (V3 0.5 1 1.5))
+
+        , testCase "obbToSolid of rotated cuboid" $
+            let box = foldMap OBB.obbToSolid (OBB.orientedBoundingBox rotatedCuboid)
+            in assertApproxEqual "volume is 6" 1e-4 6 (Solids.volume box)
+                <> assertApproxEqual "contains the cuboid" 1e-4 6 (Solids.volume (box `Booleans.intersection` rotatedCuboid))
+        ]
     ]
+
+rotatedCuboid :: Solids.Solid
+rotatedCuboid = Solids.centeredCube
+    & Transforms.scale (V3 3 2 1)
+    & Transforms.rotate (normalize (V3 1 1 1)) 1
+    & Transforms.translate (V3 1 2 3)
+
+obbSideLengths :: OBB.OrientedBoundingBox -> V3 Double
+obbSideLengths obb =
+    case sort (norm <$> [OBB.obbSideX obb, OBB.obbSideY obb, OBB.obbSideZ obb]) of
+        [a, b, c] -> V3 a b c
+        _ -> zero

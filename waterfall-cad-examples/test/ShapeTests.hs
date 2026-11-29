@@ -10,10 +10,12 @@ import qualified Waterfall.TwoD.Transforms as TwoD.Transforms
 import qualified Waterfall.Path.Common as Path
 import qualified Waterfall.TwoD.Path2D as TwoD.Path2D
 import qualified Waterfall.Solids as Solids
+import qualified Waterfall.TwoD.BoundingBox.AxisAligned as TwoD.AABB
+import qualified Waterfall.TwoD.BoundingBox.Oriented as TwoD.OBB
 import Waterfall.Internal.NearZero (nearZero)
-import Linear (V3 (..), V2 (..), distance, unit, zero, normalize, identity, outer, (!-!), _x, _z, (^*))
+import Linear (V3 (..), V2 (..), distance, unit, zero, normalize, identity, outer, (!-!), _x, _z, (^*), norm, angle, crossZ)
 import Data.Function ((&))
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isNothing)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit
 import Assertions
@@ -200,4 +202,62 @@ shapeTests = testGroup "Shape"
                 <> (assertEqual "has one part" 1 . length . Shape.looseShapes $ s)
         )
         ]
+    , testGroup "axisAlignedBoundingBox2D"
+        [ testCase "emptyShape has no bounding box" $
+            assertEqual "" Nothing (TwoD.AABB.axisAlignedBoundingBox2D Shape.emptyShape)
+
+        , testCase "unit square" $
+            case TwoD.AABB.axisAlignedBoundingBox2D Shape.unitSquare of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the origin" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is the opposite corner" 1e-6 0 (distance hi (V2 1 1))
+
+        , testCase "separate shapes" $
+            let shape = Shape.unitSquare <> TwoD.Transforms.translate2D (V2 10 2) Shape.unitCircle
+            in case TwoD.AABB.axisAlignedBoundingBox2D shape of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is correct" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V2 11 3))
+
+        , testCase "aabbToShape of rotated square" $
+            let box = Shape.centeredSquare
+                    & TwoD.Transforms.rotate2D (pi/4)
+                    & TwoD.AABB.axisAlignedBoundingBox2D
+                    & foldMap TwoD.AABB.aabbToShape
+            in assertApproxEqual "area is 2" 1e-6 2 (Shape.area box)
+        ]
+    , testGroup "orientedBoundingBox2D"
+        [ testCase "emptyShape has no bounding box" $
+            assertBool "" (isNothing (TwoD.OBB.orientedBoundingBox2D Shape.emptyShape))
+
+        , testCase "unit circle" $
+            case TwoD.OBB.orientedBoundingBox2D Shape.unitCircle of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is the origin" 1e-6 0 (norm (TwoD.OBB.obb2DCenter obb))
+                        <> assertApproxEqual "longer side is the radius" 1e-5 1 (norm (TwoD.OBB.obb2DSideX obb))
+                        <> assertApproxEqual "shorter side is the radius" 1e-5 1 (norm (TwoD.OBB.obb2DSideY obb))
+
+        , testCase "rotated rectangle" $
+            case TwoD.OBB.orientedBoundingBox2D rotatedRectangle of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is correct" 1e-6 0 (distance (TwoD.OBB.obb2DCenter obb) (V2 4 5))
+                        <> assertApproxEqual "longer side is correct" 1e-5 1.5 (norm (TwoD.OBB.obb2DSideX obb))
+                        <> assertApproxEqual "shorter side is correct" 1e-5 0.5 (norm (TwoD.OBB.obb2DSideY obb))
+                        <> assertApproxEqual "longer side follows the rotation" 1e-5 0 (crossZ (TwoD.OBB.obb2DSideX obb) (angle (pi/6)))
+
+        , testCase "obbToShape of rotated rectangle" $
+            let box = foldMap TwoD.OBB.obbToShape (TwoD.OBB.orientedBoundingBox2D rotatedRectangle)
+            in assertApproxEqual "area is 3" 1e-4 3 (Shape.area box)
+                <> assertApproxEqual "contains the rectangle" 1e-4 3 (Shape.area (box `Booleans.intersection` rotatedRectangle))
+        ]
     ]
+
+rotatedRectangle :: Shape.Shape
+rotatedRectangle = Shape.centeredSquare
+    & TwoD.Transforms.scale2D (V2 3 1)
+    & TwoD.Transforms.rotate2D (pi/6)
+    & TwoD.Transforms.translate2D (V2 4 5)

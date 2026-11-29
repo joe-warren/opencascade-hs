@@ -226,6 +226,7 @@ test-suite waterfall-cad-tests
   other-modules:
       Assertions
       DiagramGoldenTests
+      DiagramTests
       ExceptionTests
       LifetimeTests
       PaintTests
