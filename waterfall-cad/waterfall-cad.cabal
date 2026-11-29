@@ -77,6 +77,8 @@ library
       Waterfall.Sweep
       Waterfall.Transforms
       Waterfall.TwoD.Booleans
+      Waterfall.TwoD.BoundingBox.AxisAligned
+      Waterfall.TwoD.BoundingBox.Oriented
       Waterfall.TwoD.Internal.Path2D
       Waterfall.TwoD.Internal.Shape
       Waterfall.TwoD.Offset

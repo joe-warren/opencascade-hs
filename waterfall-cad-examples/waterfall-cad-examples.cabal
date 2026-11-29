@@ -24,6 +24,7 @@ extra-source-files:
 data-files:
     test-data/2d-booleans.svg
     test-data/bounding-boxes.svg
+    test-data/boundingBoxesOfEllipse.svg
     test-data/compoundSection.svg
     test-data/compoundSilhouette.svg
     test-data/csg.svg

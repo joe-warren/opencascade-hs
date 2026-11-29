@@ -29,9 +29,9 @@ module Waterfall
 -- 
 -- (only supported by some file formats, see the documentation of `Waterfall.IO` for specifics)
 , module Waterfall.Paint
--- | Calculating Axis Aligned Bounding Boxes from a `Solid`.
+-- | Calculating Axis Aligned Bounding Boxes from a `Solid` or `Path`.
 , module Waterfall.BoundingBox.AxisAligned
--- | Calculating Oriented Bounding Boxes from a `Solid`.
+-- | Calculating Oriented Bounding Boxes from a `Solid` or `Path`.
 , module Waterfall.BoundingBox.Oriented
 -- |  This module deals with adding rounds\/fillets\/bevels to a `Solid`.
 , module Waterfall.Fillet
@@ -62,6 +62,11 @@ module Waterfall
 , module Waterfall.Path.Common
 -- | Generate 2D `Diagram`s from 3D `Solid`s
 , module Waterfall.Diagram
+-- | Calculating Axis Aligned Bounding Boxes from a `Shape`, `Path2D` or `Diagram`.
+, module Waterfall.TwoD.BoundingBox.AxisAligned
+-- | Calculating Oriented Bounding Boxes from a `Solid`.
+, module Waterfall.TwoD.BoundingBox.Oriented
+-- |  This module deals with adding rounds\/fillets\/bevels to a `Solid`.
 -- | This module defines the Error type used by some functions
 , module Waterfall.Error
 )where
@@ -89,4 +94,6 @@ import Waterfall.TwoD.Path2D
 import Waterfall.TwoD.Shape
 import Waterfall.TwoD.Text
 import Waterfall.TwoD.Offset
+import Waterfall.TwoD.BoundingBox.AxisAligned
+import Waterfall.TwoD.BoundingBox.Oriented
 import Waterfall.Error
