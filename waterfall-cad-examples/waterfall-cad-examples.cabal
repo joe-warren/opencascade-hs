@@ -110,6 +110,10 @@ data-files:
     test-data/platonic.svg
     test-data/README.md
     test-data/revolution.svg
+    test-data/revolutionOfMirroredSquareCutOffAxis.svg
+    test-data/revolutionOfScaledProfileCutOffAxis.svg
+    test-data/revolutionOfScaledSquareCutOffAxis.svg
+    test-data/revolutionOfScaledTriangleCutOffAxis.svg
     test-data/revolutionOfShapeCuttingAxis.svg
     test-data/revolutionOfShapeOnAxis.svg
     test-data/silhouetteOfRevolution.svg

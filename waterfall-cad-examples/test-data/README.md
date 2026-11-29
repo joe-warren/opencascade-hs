@@ -244,6 +244,14 @@
 ![revolution of shape on axis](revolutionOfShapeOnAxis.svg)
 #### silhouette of revolution
 ![silhouette of revolution](silhouetteOfRevolution.svg)
+#### revolution of scaled square, cut off axis
+![revolution of scaled square, cut off axis](revolutionOfScaledSquareCutOffAxis.svg)
+#### revolution of mirrored square, cut off axis
+![revolution of mirrored square, cut off axis](revolutionOfMirroredSquareCutOffAxis.svg)
+#### revolution of scaled profile, cut off axis
+![revolution of scaled profile, cut off axis](revolutionOfScaledProfileCutOffAxis.svg)
+#### revolution of scaled triangle, cut off axis
+![revolution of scaled triangle, cut off axis](revolutionOfScaledTriangleCutOffAxis.svg)
 
 ## SVG
 #### read svg and make prism

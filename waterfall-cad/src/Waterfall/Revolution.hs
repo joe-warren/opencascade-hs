@@ -24,6 +24,7 @@ import Waterfall.Internal.FromOpenCascade (gpPntToV3)
 import Control.Lens ((^.), (&))
 import qualified Waterfall.TwoD.Transforms as TwoD.Transforms
 import Waterfall.Booleans (intersection, difference)
+import Waterfall.Internal.NearZero (confusion)
 
 splitShapeAboutAxis :: Shape -> [Shape]
 splitShapeAboutAxis shape = unsafeFromAcquire $ do
@@ -36,7 +37,7 @@ splitShapeAboutAxis shape = unsafeFromAcquire $ do
         else do
             p1 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMin bnd
             p2 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMax bnd
-            return $ if p2 ^. _x <= 0 || p1 ^. _x >= 0
+            return $ if p2 ^. _x <= confusion || p1 ^. _x >= (-confusion)
                 then [shape]
                 else let lo = V2 0 (p1 ^. _y)
                          hi = (p2 ^. _xy) 
