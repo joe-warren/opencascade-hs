@@ -1,9 +1,10 @@
 module Waterfall.BoundingBox.AxisAligned
-( axisAlignedBoundingBox
+( HasAxisAlignedBoundingBox ()
+, axisAlignedBoundingBox
 , aabbToSolid
 ) where
 import Waterfall.Internal.Solid(Solid, acquireSolid)
-import Waterfall.Internal.Finalizers (unsafeFromAcquire)
+import Waterfall.Internal.Finalizers (unsafeFromAcquire, acquireForeignPtr)
 import Waterfall.Internal.FromOpenCascade (gpPntToV3)
 import Waterfall.Solids (box, volume)
 import Waterfall.Transforms (translate)
@@ -11,20 +12,47 @@ import Linear (V3 (..), (^-^))
 import qualified OpenCascade.Bnd.Box as Bnd.Box
 import qualified OpenCascade.BRepBndLib as BRepBndLib
 import Control.Monad.IO.Class (liftIO)
+import Data.Acquire (Acquire)
+import Foreign (Ptr)
+import qualified OpenCascade.TopoDS as TopoDS
+import Waterfall.Internal.Path (Path (..))
+import Waterfall.Internal.Path.Common (RawPath(..))
+import OpenCascade.Inheritance (upcast)
+import Waterfall.Internal.ToOpenCascade (v3ToVertex)
+import Control.Monad (forM_)
+
+-- | Class for things that have a Bounding Box
+-- 
+-- Has instances for `Solid` and `Path`
+class HasAxisAlignedBoundingBox a where
+    _isEmpty :: a -> Bool
+    _getShapes :: a -> Acquire [Ptr TopoDS.Shape]
+
+instance HasAxisAlignedBoundingBox Solid where
+    _isEmpty s = volume s == 0
+    _getShapes = fmap pure . acquireSolid
+
+instance HasAxisAlignedBoundingBox Path where
+    _isEmpty (Path EmptyRawPath) = True
+    _isEmpty _ = False
+
+    _getShapes (Path (ComplexRawPath p)) = fmap (pure . upcast) . acquireForeignPtr $ p
+    _getShapes (Path (SinglePointRawPath p)) = fmap (pure . upcast) . v3ToVertex $ p
+    _getShapes (Path EmptyRawPath) = pure []
 
 -- | Return the smallest Axis Aligned Bounding Box (AABB) that contains the Solid.
 -- 
 -- If computable, the AABB is returned in the form @(lo, hi)@,
 -- where @lo@ is the vertex of the box with the lowest individual values,
 -- and @hi@ is the vertex with the highest values.
-axisAlignedBoundingBox :: Solid -> Maybe (V3 Double, V3 Double)
+axisAlignedBoundingBox :: HasAxisAlignedBoundingBox a => a -> Maybe (V3 Double, V3 Double)
 axisAlignedBoundingBox s =  
-    if volume s <= 0
+    if _isEmpty s
         then Nothing 
         else Just . unsafeFromAcquire $ do
-            solid <- acquireSolid s
+            shapes <- _getShapes s
             theBox <- Bnd.Box.new
-            liftIO $ BRepBndLib.addOptimal solid theBox False False
+            liftIO $ forM_ shapes $ \shape -> BRepBndLib.addOptimal shape theBox False False
             p1 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMin theBox
             p2 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMax theBox
             return (p1, p2)

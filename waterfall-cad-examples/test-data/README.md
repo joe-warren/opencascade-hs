@@ -281,3 +281,7 @@
 #### hole with centre of mass over solid material
 ![hole with centre of mass over solid material](holeWithCentreOfMassOverSolid.svg)
 
+## Bounding Boxes
+#### bounding boxes of ellipse
+![bounding boxes of ellipse](boundingBoxesOfEllipse.svg)
+

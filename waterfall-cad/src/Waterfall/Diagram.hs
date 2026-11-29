@@ -11,13 +11,9 @@ module Waterfall.Diagram
 , pathDiagram
 , shapeDiagram
 , diagramLines
-, diagramBoundingBox
 ) where
 
 import Linear.V3 (V3)
-import Linear.V2 (V2)
-import Linear (_xy)
-import Control.Lens ((^.))
 import Waterfall.Internal.Solid (Solid (solidPaintMap), acquireSolid)
 import qualified OpenCascade.HLRBRep.TypeOfResultingEdge as HLRBRep
 import qualified OpenCascade.HLRBRep.Algo as HLRBRep.Algo
@@ -25,27 +21,21 @@ import qualified OpenCascade.HLRAlgo.Projector as HLRAlgo.Projector
 import qualified OpenCascade.HLRBRep.HLRToShape as HLRBRep.HLRToShape
 import qualified OpenCascade.GP as GP
 import qualified OpenCascade.GP.Ax2 as GP.Ax2
-import qualified OpenCascade.Bnd.Box as Bnd.Box
-import qualified OpenCascade.BRepBndLib as BRepBndLib
-import Waterfall.Internal.ToOpenCascade (v3ToDir, v3ToVertex)
+import Waterfall.Internal.ToOpenCascade (v3ToDir)
 import Waterfall.TwoD.Internal.Path2D (Path2D (..))
 import Control.Monad.IO.Class (liftIO)
-import Waterfall.Internal.Finalizers (unsafeFromAcquire, acquireForeignPtr, fromAcquirePtrT)
+import Waterfall.Internal.Finalizers (unsafeFromAcquire, fromAcquirePtrT)
 import Waterfall.Internal.Edges (allEdges, buildEdgeCurve3D, edgeToWire)
 import Waterfall.Internal.Path.Common (RawPath (..))
 import Waterfall.TwoD.Transforms (Transformable2D (..))
-import Waterfall.Internal.FromOpenCascade (gpPntToV3)
-import OpenCascade.Inheritance (upcast)
-import Control.Monad (forM_, (<=<))
+import Control.Monad ((<=<))
 import Data.Map (Map)
 import Waterfall.TwoD.Internal.Shape (Shape (..))
 import Waterfall.Paint (Paint)
 import qualified Data.Map as M
-import Data.Maybe (fromMaybe, mapMaybe)
-import Data.Either (partitionEithers)
+import Data.Maybe (fromMaybe)
 import Waterfall.Internal.Diagram (buildSolidDiagramFills)
 import Waterfall.Internal.NearZero (nearZero)
-import Waterfall.TwoD.Shape (shapePaths)
 import GHC.Generics (Generic)
 import Control.DeepSeq (NFData (rnf), rwhnf)
 
@@ -193,32 +183,3 @@ shapeDiagram paint shape = Diagram
 -- | Access the lines in a `Diagram` as `Path2D`
 diagramLines :: LineType -> Visibility -> Diagram -> [Path2D]
 diagramLines lt v = fromMaybe [] . M.lookup (normaliseLineType lt, v) . getDiagramLines
-
--- | Compute the Axis Aligned Bounding Box of a `Diagram`
--- 
--- Returns @Nothing@ if the `Diagram` does not contain `Visible` lines that are `OutLine` or `SharpLine`
-diagramBoundingBox :: Diagram -> Maybe (V2 Double, V2 Double)
-diagramBoundingBox d = unsafeFromAcquire $ do
-    let outline = diagramLines OutLine Visible d
-    let sharpLine = diagramLines SharpLine Visible d
-        fillLines = concatMap (shapePaths . snd) $ getDiagramFills d
-    let allLines = outline <> sharpLine <> fillLines
-    let partitionLine (Path2D (ComplexRawPath wire)) = Just (Left wire)
-        partitionLine (Path2D (SinglePointRawPath point)) = Just (Right point)
-        partitionLine _ = Nothing
-        (allWires, allPoints) = partitionEithers . mapMaybe partitionLine $ allLines
-    if null allWires && null allPoints
-        then pure Nothing
-        else do
-            theBox <- Bnd.Box.new
-            forM_ allWires $ \wire -> do
-                w <- acquireForeignPtr wire
-                liftIO $ BRepBndLib.addOptimal (upcast w) theBox True False
-            forM_ allPoints $ \point -> do
-                v <- v3ToVertex point
-                liftIO $ BRepBndLib.addOptimal (upcast v) theBox True False
-
-            p1 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMin theBox
-            p2 <- liftIO . gpPntToV3 =<< Bnd.Box.cornerMax theBox
-            return $ Just (p1 ^. _xy, p2 ^. _xy)
-

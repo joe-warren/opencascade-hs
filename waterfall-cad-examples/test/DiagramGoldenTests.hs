@@ -27,6 +27,8 @@ import qualified Waterfall.Loft as Loft
 import qualified Waterfall.Fillet as Fillet
 import qualified Waterfall.Revolution as Revolution
 import qualified Waterfall.BoundingBox.AxisAligned as AABB
+import qualified Waterfall.TwoD.BoundingBox.AxisAligned as TwoD.AABB
+import qualified Waterfall.TwoD.BoundingBox.Oriented as TwoD.OBB
 import qualified Waterfall.SVG as SVG
 import Linear
 import qualified CsgExample
@@ -222,7 +224,7 @@ standardSolidDiagram = withWidth 800 . Diagram.solidDiagram (V3 2 3 1)
 
 normalizeSize :: (V2 Double -> Double) -> Double -> Diagram -> Diagram
 normalizeSize getter target d = 
-    case Diagram.diagramBoundingBox d of 
+    case TwoD.AABB.axisAlignedBoundingBox2D d of 
         Just (lo, hi) -> 
             let s = getter (hi - lo)
             in TwoD.Transforms.uScale2D (target / s) d
@@ -1070,5 +1072,23 @@ goldenSpec = GoldenGroup "Diagram Golden Tests"
               in withWidth 800 . Diagram.solidDiagram (V3 1 2 8)
                     $ Solids.colourSolid Colour.aqua plate
               )
+        ]
+    , GoldenGroup "Bounding Boxes"
+        [   diagramTest "bounding boxes of ellipse" "boundingBoxesOfEllipse.svg" (
+                let ellipse = Shape.unitCircle 
+                        & TwoD.Transforms.scale2D (V2 1.5 2)
+                        & TwoD.Transforms.rotate2D (pi/8)
+                        & TwoD.Transforms.translate2D (V2 0.5 0.75)
+                    obb = TwoD.OBB.orientedBoundingBox2D ellipse
+                        & foldMap (TwoD.OBB.obbToShape)
+                    aabb = TwoD.AABB.axisAlignedBoundingBox2D ellipse
+                        & foldMap (TwoD.AABB.aabbToShape)
+                in TwoD.Transforms.uScale2D 100
+                    ( Diagram.shapeDiagram (Paint.paintWithColour (Colour.aqua))  aabb
+                        <> Diagram.shapeDiagram (Paint.paintWithColour (Colour.lime)) obb
+                        <> Diagram.shapeDiagram (Paint.paintWithColour (Colour.red))  ellipse
+
+                    )
+            )
         ]
     ]

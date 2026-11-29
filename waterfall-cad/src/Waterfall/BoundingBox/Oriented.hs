@@ -1,5 +1,7 @@
+{-# LANGUAGE InstanceSigs #-}
 module Waterfall.BoundingBox.Oriented
-( OrientedBoundingBox
+( HasOrientedBoundingBox ()
+, OrientedBoundingBox
 , obbCenter
 , obbSideX
 , obbSideY
@@ -27,9 +29,33 @@ import qualified OpenCascade.BRepBuilderAPI.MakeShape as BRepBuilderAPI.MakeShap
 import OpenCascade.Inheritance (upcast)
 import Data.Acquire (Acquire)
 import Control.Monad.IO.Class (liftIO)
-import Control.Monad ((<=<))
+import Control.Monad ((<=<), forM_)
 import Foreign.ForeignPtr (ForeignPtr)
 import Control.DeepSeq (NFData (rnf), rwhnf)
+import qualified OpenCascade.TopoDS as TopoDS
+import Waterfall.Internal.Path (Path (..))
+import Waterfall.Internal.Path.Common (RawPath(..))
+import Waterfall.Internal.ToOpenCascade (v3ToVertex)
+
+-- | Class for things that have a Oriented Bounding Box
+-- 
+-- Has instances for `Solid` and `Path`
+class HasOrientedBoundingBox a where
+    _isEmpty :: a -> Bool
+    _getShapes :: a -> Acquire [Ptr TopoDS.Shape]
+
+instance HasOrientedBoundingBox Solid where
+    _isEmpty s = volume s == 0
+    _getShapes :: Solid -> Acquire [Ptr TopoDS.Shape]
+    _getShapes = fmap pure . acquireSolid
+
+instance HasOrientedBoundingBox Path where
+    _isEmpty (Path EmptyRawPath) = True
+    _isEmpty _ = False
+
+    _getShapes (Path (ComplexRawPath p)) = fmap (pure . upcast) . acquireForeignPtr $ p
+    _getShapes (Path (SinglePointRawPath p)) = fmap (pure . upcast) . v3ToVertex $ p
+    _getShapes (Path EmptyRawPath) = pure []
 
 -- | An OrientedBoundingBox may be a tighter fit for a `Solid` than an axis aligned bounding box would be
 -- 
@@ -38,15 +64,15 @@ newtype OrientedBoundingBox = OrientedBoundingBox { rawOBB :: ForeignPtr OBB }
 instance NFData OrientedBoundingBox where 
     rnf (OrientedBoundingBox obb) = rwhnf obb
 
--- | Compute an `OrientedBoundingBox` for a `Solid`
-orientedBoundingBox :: Solid -> Maybe OrientedBoundingBox
+-- | Compute an `OrientedBoundingBox` for a `Solid` or `Path`
+orientedBoundingBox :: HasOrientedBoundingBox a => a -> Maybe OrientedBoundingBox
 orientedBoundingBox s = 
-    if volume s == 0
+    if _isEmpty s
         then Nothing 
         else Just . OrientedBoundingBox . unsafeFromAcquirePtr $ do
             obb <- OBB.new
-            solid <- acquireSolid s
-            liftIO $ BRepBndLib.addOBB solid obb False True True
+            shapes <- _getShapes s
+            liftIO $ forM_ shapes $ \shape -> BRepBndLib.addOBB shape obb False True True
             return obb
 
 queryOBB :: (Ptr OBB -> Acquire (V3 Double)) -> OrientedBoundingBox -> V3 Double

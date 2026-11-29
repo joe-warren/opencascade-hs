@@ -7,12 +7,18 @@ import qualified Waterfall.Path as Path
 import qualified Waterfall.TwoD.Path2D as TwoD.Path2D
 import qualified Waterfall.Transforms as Transforms
 import qualified Waterfall.TwoD.Transforms as TwoD.Transforms
-import Linear (V3 (..), V4 (..), V2 (..), zero, angle, unit, norm, _x, _y, _z, (^*))
+import qualified Waterfall.BoundingBox.AxisAligned as AABB
+import qualified Waterfall.BoundingBox.Oriented as OBB
+import qualified Waterfall.TwoD.BoundingBox.AxisAligned as TwoD.AABB
+import qualified Waterfall.TwoD.BoundingBox.Oriented as TwoD.OBB
+import Linear (V3 (..), V4 (..), V2 (..), zero, angle, unit, norm, _x, _y, _z, (^*), distance, crossZ)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit
 import Waterfall.SVG.ToSVG (path2DToPathCommands)
 import Control.Exception (evaluate)
 import Control.Monad (void)
+import Data.List (sort)
+import Data.Maybe (isNothing)
 import Assertions
 
 
@@ -211,4 +217,131 @@ pathTests = testGroup "Path"
                 <> (assertApproxEqual "exported path length is unchanged" 1e-6 2.634182467542634 . Path.pathLength $ half)
                 <> (assertApproxEqual "exported path still ends halfway along the source" 1e-6 0 . maybe 1 (norm . subtract (V2 2 1.5) . snd) . Path.pathEndpoints $ half)
         ]
+    , testGroup "axisAlignedBoundingBox"
+        [ testCase "empty path has no bounding box" $
+            assertEqual "" Nothing (AABB.axisAlignedBoundingBox (mempty :: Path.Path))
+
+        , testCase "polyline" $
+            case AABB.axisAlignedBoundingBox polyline of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the origin" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V3 1 1 2))
+
+        , testCase "arc" $
+            let path = Path.arcVia (V3 1 0 0) (V3 0 1 0) (V3 (-1) 0 0) :: Path.Path
+            in case AABB.axisAlignedBoundingBox path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is correct" 1e-6 0 (distance lo (V3 (-1) 0 0))
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V3 1 1 0))
+
+        , testCase "single point" $
+            let path = Path.line (V3 1 2 3) (V3 1 2 3) :: Path.Path
+            in case AABB.axisAlignedBoundingBox path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the point" 1e-6 0 (distance lo (V3 1 2 3))
+                        <> assertApproxEqual "hi is the point" 1e-6 0 (distance hi (V3 1 2 3))
+        ]
+    , testGroup "orientedBoundingBox"
+        [ testCase "empty path has no bounding box" $
+            assertBool "" (isNothing (OBB.orientedBoundingBox (mempty :: Path.Path)))
+
+        , testCase "polyline" $
+            case OBB.orientedBoundingBox polyline of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is correct" 1e-6 0 (distance (OBB.obbCenter obb) (V3 0.5 0.5 1))
+                        <> assertApproxEqual "sides are correct" 1e-5 0 (distance (obbSideLengths obb) (V3 0.5 0.5 1))
+
+        , testCase "diagonal line" $
+            let path = Path.line zero (V3 1 2 3) :: Path.Path
+            in case OBB.orientedBoundingBox path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is the midpoint" 1e-6 0 (distance (OBB.obbCenter obb) (V3 0.5 1 1.5))
+                        <> assertApproxEqual "only one side has length" 1e-5 0 (distance (obbSideLengths obb) (V3 0 0 (sqrt 14 / 2)))
+
+        , testCase "single point" $
+            let path = Path.line (V3 1 2 3) (V3 1 2 3) :: Path.Path
+            in case OBB.orientedBoundingBox path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is the point" 1e-6 0 (distance (OBB.obbCenter obb) (V3 1 2 3))
+                        <> assertApproxEqual "sides have no length" 1e-5 0 (norm (obbSideLengths obb))
+        ]
+    , testGroup "axisAlignedBoundingBox2D"
+        [ testCase "empty path has no bounding box" $
+            assertEqual "" Nothing (TwoD.AABB.axisAlignedBoundingBox2D (mempty :: TwoD.Path2D.Path2D))
+
+        , testCase "diagonal line" $
+            let path = TwoD.Path2D.line zero (V2 2 1) :: TwoD.Path2D.Path2D
+            in case TwoD.AABB.axisAlignedBoundingBox2D path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the origin" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V2 2 1))
+
+        , testCase "arc" $
+            case TwoD.AABB.axisAlignedBoundingBox2D arc2D of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the origin" 1e-6 0 (distance lo zero)
+                        <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V2 2 1))
+
+        , testCase "single point" $
+            let path = TwoD.Path2D.line (V2 1 2) (V2 1 2) :: TwoD.Path2D.Path2D
+            in case TwoD.AABB.axisAlignedBoundingBox2D path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just (lo, hi) ->
+                    assertApproxEqual "lo is the point" 1e-6 0 (distance lo (V2 1 2))
+                        <> assertApproxEqual "hi is the point" 1e-6 0 (distance hi (V2 1 2))
+        ]
+    , testGroup "orientedBoundingBox2D"
+        [ testCase "empty path has no bounding box" $
+            assertBool "" (isNothing (TwoD.OBB.orientedBoundingBox2D (mempty :: TwoD.Path2D.Path2D)))
+
+        , testCase "diagonal line" $
+            let path = TwoD.Path2D.line zero (V2 2 1) :: TwoD.Path2D.Path2D
+            in case TwoD.OBB.orientedBoundingBox2D path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is the midpoint" 1e-6 0 (distance (TwoD.OBB.obb2DCenter obb) (V2 1 0.5))
+                        <> assertApproxEqual "longer side is half the line" 1e-5 (sqrt 5 / 2) (norm (TwoD.OBB.obb2DSideX obb))
+                        <> assertApproxEqual "shorter side has no length" 1e-5 0 (norm (TwoD.OBB.obb2DSideY obb))
+
+        , testCase "arc" $
+            case TwoD.OBB.orientedBoundingBox2D arc2D of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "center is correct" 1e-6 0 (distance (TwoD.OBB.obb2DCenter obb) (V2 1 0.5))
+                        <> assertApproxEqual "longer side is correct" 1e-5 1 (norm (TwoD.OBB.obb2DSideX obb))
+                        <> assertApproxEqual "shorter side is correct" 1e-5 0.5 (norm (TwoD.OBB.obb2DSideY obb))
+
+        , testCase "rotated arc" $
+            let path = TwoD.Transforms.translate2D (V2 3 4) . TwoD.Transforms.rotate2D 1 $ arc2D
+            in case TwoD.OBB.orientedBoundingBox2D path of
+                Nothing -> assertFailure "expected a bounding box"
+                Just obb ->
+                    assertApproxEqual "longer side is unchanged" 1e-5 1 (norm (TwoD.OBB.obb2DSideX obb))
+                        <> assertApproxEqual "shorter side is unchanged" 1e-5 0.5 (norm (TwoD.OBB.obb2DSideY obb))
+                        <> assertApproxEqual "longer side follows the rotation" 1e-5 0 (crossZ (TwoD.OBB.obb2DSideX obb) (angle 1))
+        ]
     ]
+
+polyline :: Path.Path
+polyline = Path.pathFrom zero
+    [ Path.lineTo (V3 1 0 0)
+    , Path.lineTo (V3 1 1 0)
+    , Path.lineTo (V3 1 1 2)
+    ]
+
+arc2D :: TwoD.Path2D.Path2D
+arc2D = TwoD.Path2D.arcVia zero (V2 1 1) (V2 2 0)
+
+obbSideLengths :: OBB.OrientedBoundingBox -> V3 Double
+obbSideLengths obb =
+    case sort (norm <$> [OBB.obbSideX obb, OBB.obbSideY obb, OBB.obbSideZ obb]) of
+        [a, b, c] -> V3 a b c
+        _ -> zero
