@@ -158,6 +158,8 @@ defaultTolerance :: Double
 defaultTolerance = 1e-6
 
 -- | Expand or contract a `Solid` by a certain amount.
+-- 
+-- Returns an empty `Solid` on failure, see `tryOffset`.
 offset
     :: Double -- ^ Amount to offset by, positive values expand, negative values contract
     -> Solid -- ^ The `Solid` to offset

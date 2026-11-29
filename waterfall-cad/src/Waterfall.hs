@@ -27,7 +27,7 @@ module Waterfall
 , module Waterfall.Colour
 -- | `Paint` can be applied to a `Solid` to affect how it appears 
 -- 
--- (only supported by some file formats, see the documentation of `Waterfall.IO` for specifics)
+-- (only supported by some file formats, see the module documentation for specifics)
 , module Waterfall.Paint
 -- | Calculating Axis Aligned Bounding Boxes from a `Solid` or `Path`.
 , module Waterfall.BoundingBox.AxisAligned

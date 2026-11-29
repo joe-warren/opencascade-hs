@@ -57,8 +57,7 @@ instance HasOrientedBoundingBox Path where
     _getShapes (Path (SinglePointRawPath p)) = fmap (pure . upcast) . v3ToVertex $ p
     _getShapes (Path EmptyRawPath) = pure []
 
--- | An OrientedBoundingBox may be a tighter fit for a `Solid` than an axis aligned bounding box would be
--- 
+-- | An OrientedBoundingBox may be a tighter fit than an axis aligned bounding box would be
 newtype OrientedBoundingBox = OrientedBoundingBox { rawOBB :: ForeignPtr OBB }
 
 instance NFData OrientedBoundingBox where 

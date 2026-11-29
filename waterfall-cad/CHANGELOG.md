@@ -13,7 +13,7 @@ and this project adheres to the
 - Added conversions between `Waterfall.Colour.Colour` and the `Colour` type from [the colour package](https://hackage.haskell.org/package/colour) (`toDataColour` and `fromDataColour`)
 - Added `mixPaints` and `mixPaintsWithColours` to `Waterfall.Paint` and `mixColours` to `Waterfall.Colour`
 - Added `sRGBComponents` to `Waterfall.Colour`
-- Added `Waterfall.Solids.looseParts` and `Waterfall.TwoD.Shape.looseShapes`
+- Added `Waterfall.Solid.looseParts` and `Waterfall.TwoD.Shape.looseShapes`
 - Added `Waterfall.TwoD.Shape.section` and `Waterfall.TwoD.Shape.silhouette`
 - Added `Waterfall.TwoD.Shape.area` and `Waterfall.TwoD.Shape.centroid`
 - `.stp` is now a supported extension for STEP files in `Waterfall.IO.readSolid` and `Waterfall.IO.writeSolid`

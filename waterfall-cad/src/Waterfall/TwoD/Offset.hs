@@ -25,7 +25,13 @@ import qualified Data.List.NonEmpty as NE
 import Data.List.NonEmpty (NonEmpty((:|)))
 import qualified OpenCascade.GP.Pln as GP.Pln
 
-offsetShape :: Double -> Shape -> Shape
+-- | Expand or contract a `Shape` by a certain amount.
+--
+-- Returns an empty `Shape` on failure, see `tryOffsetShape`.
+offsetShape 
+    :: Double -- ^ Amount to offset by, positive values expand, negative values contract
+    -> Shape -- ^ The `Shape` to offset
+    -> Shape
 offsetShape amount s = fromRight mempty $ tryOffsetShape amount s
 
 offsetOne :: Double -> Ptr TopoDS.Face -> Acquire (NonEmpty [Ptr TopoDS.Shape])
@@ -50,7 +56,11 @@ offsetOne amount f = do
                     (MakeShape.shape . upcast)
                     =<< MakeFace.fromPlnAndWire pln wire True
 
-tryOffsetShape :: Double -> Shape -> Either WaterfallError Shape
+-- | Version of `offsetShape` that returns an error on failure
+tryOffsetShape 
+    :: Double -- ^ Amount to offset by, positive values expand, negative values contract
+    -> Shape -- ^ The `Shape` to offset
+    -> Either WaterfallError Shape
 tryOffsetShape amount (Shape s)
     | nearZero amount = Right (Shape s)
     | otherwise =

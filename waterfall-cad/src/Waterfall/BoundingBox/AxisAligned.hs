@@ -40,7 +40,7 @@ instance HasAxisAlignedBoundingBox Path where
     _getShapes (Path (SinglePointRawPath p)) = fmap (pure . upcast) . v3ToVertex $ p
     _getShapes (Path EmptyRawPath) = pure []
 
--- | Return the smallest Axis Aligned Bounding Box (AABB) that contains the Solid.
+-- | Return the smallest Axis Aligned Bounding Box (AABB) that contains the `Solid` or `Path`.
 -- 
 -- If computable, the AABB is returned in the form @(lo, hi)@,
 -- where @lo@ is the vertex of the box with the lowest individual values,

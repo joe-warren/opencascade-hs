@@ -21,6 +21,9 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Exception (throwIO)
 import Control.DeepSeq (NFData (rnf), rwhnf)
 
+-- | A typeface at a specific size
+--
+-- Constructed with `fontFromPath` or `fontFromSystem`
 newtype Font = Font { rawFont :: ForeignPtr BRepFont.BRepFont }
 
 instance NFData Font where
