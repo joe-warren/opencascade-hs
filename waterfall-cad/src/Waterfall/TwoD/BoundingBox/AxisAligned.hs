@@ -22,13 +22,12 @@ import Control.Monad (forM_)
 import Waterfall.TwoD.Transforms (scale2D, translate2D)
 import Control.Lens ((^.))
 import Waterfall.Diagram (Diagram (getDiagramLines, getDiagramFills))
-import Data.Foldable (fold)
 import Data.Functor.Compose (Compose(..))
 import Data.Monoid (Ap(..))
 
 -- | Class for things that have a Bounding Box
 -- 
--- Has instances for `Solid` and `Path`
+-- Has instances for `Shape`, `Path2D` and `Diagram`
 class HasAxisAlignedBoundingBox2D a where
     _isEmpty :: a -> Bool
     _getShapes :: a -> Acquire [Ptr TopoDS.Shape]
@@ -57,7 +56,7 @@ instance HasAxisAlignedBoundingBox2D Diagram where
                 )
 
 
--- | Return the smallest Axis Aligned Bounding Box (AABB) that contains the Solid.
+-- | Return the smallest Axis Aligned Bounding Box (AABB) that contains the `Shape`, `Path2D` or `Diagram`.
 -- 
 -- If computable, the AABB is returned in the form @(lo, hi)@,
 -- where @lo@ is the vertex of the box with the lowest individual values,
@@ -77,6 +76,6 @@ axisAlignedBoundingBox2D s =
 -- | A rectangle, specified by two diagonal vertices.
 --  
 -- This can be used to make a shape from the output of `axisAlignedBoundingBox2D` 
-aabbToShape :: (V2 Double, V2 Double) -- ^ if this argument input is @(lo, hi)@, one vertex of the cuboid is placed at @lo@, the opposite vertex is at @hi@
+aabbToShape :: (V2 Double, V2 Double) -- ^ if this argument input is @(lo, hi)@, one vertex of the rectangle is placed at @lo@, the opposite vertex is at @hi@
     -> Shape
 aabbToShape (lo, hi) = translate2D lo . scale2D (hi ^-^ lo) $ unitSquare

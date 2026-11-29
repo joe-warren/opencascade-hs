@@ -19,6 +19,7 @@ and this project adheres to the
 - `.stp` is now a supported extension for STEP files in `Waterfall.IO.readSolid` and `Waterfall.IO.writeSolid`
 - Added `offsetShape` and `tryOffsetShape` in `Waterfall.TwoD.Offset`
 - Added `revolutionByAngle` and `tryRevolutionByAngle` to `Waterfall.Revolution`
+- Added `Waterfall.TwoD.BoundingBox.AxisAligned` and `Waterfall.TwoD.BoundingBox.Oriented`
 
 ### Fixed
 
@@ -51,6 +52,9 @@ and this project adheres to the
 - Stopped using mesh data to compute bounding boxes, as this led to a different result for Solids that had/had not been written using a mesh format, breaking referential transparency
 - Mesh data is now cleared after writing a mesh format. Prior to this, writing a solid at a high resolution, then at a low one would reuse the high resolution mesh
 
+### Removed
+- `Waterfall.Diagram.diagramBoundingBox` (in favour of `Waterfall.TwoD.BoundingBox.AxisAligned.axisAlignedBoundingBox2D`)
+
 ### Changed 
 
 - `Waterfall.TwoD.Shape.makeShape` now closes the path if it was open (Github issue #57)
@@ -60,6 +64,7 @@ and this project adheres to the
 - In `Waterfall.Revolution`, `revolution` and `tryRevolution` now take a `Shape` rather than a `Path2D`
 - `writeGLTF`, `writeGLB` and `writeOBJ` now throw on error
 - Changes to `Shape` and `makeShape` may impact the order and direction in which paths are returned by `shapePaths`
+- Functions in `Waterfall.BoundingBox.*` now accept either a `Solid` or a `Path` via a typeclass, rather than just a `Solid`
 
 ## 0.8.0.0
 

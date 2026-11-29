@@ -64,9 +64,8 @@ module Waterfall
 , module Waterfall.Diagram
 -- | Calculating Axis Aligned Bounding Boxes from a `Shape`, `Path2D` or `Diagram`.
 , module Waterfall.TwoD.BoundingBox.AxisAligned
--- | Calculating Oriented Bounding Boxes from a `Solid`.
+-- | Calculating Oriented Bounding Boxes from a `Shape`, `Path2D` or `Diagram`.
 , module Waterfall.TwoD.BoundingBox.Oriented
--- |  This module deals with adding rounds\/fillets\/bevels to a `Solid`.
 -- | This module defines the Error type used by some functions
 , module Waterfall.Error
 )where

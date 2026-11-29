@@ -9,7 +9,7 @@ module Waterfall.TwoD.BoundingBox.Oriented
 , obbToShape
 ) where
 
-import Linear (V2 (..), normalize, (^*), _xy, norm, unangle, quadrance)
+import Linear (V2 (..), normalize, (^*), _xy, norm, unangle, quadrance, zero)
 import Waterfall.TwoD.Shape (Shape, centeredSquare, area)
 import Waterfall.Internal.Finalizers (acquireForeignPtr, unsafeFromAcquirePtr, unsafeFromAcquire)
 import Waterfall.Internal.FromOpenCascade (gpXYZToV3)
@@ -40,7 +40,7 @@ import Data.Ord (Down(..))
 
 -- | Class for things that have a Bounding Box
 -- 
--- Has instances for `Solid` and `Path`
+-- Has instances for `Shape`, `Path2D` and `Diagram`
 class HasOrientedBoundingBox2D a where
     _isEmpty :: a -> Bool
     _getShapes :: a -> Acquire [Ptr TopoDS.Shape]
@@ -90,7 +90,7 @@ orientedBoundingBox2D s =
 queryOBB :: (Ptr OBB -> Acquire (V2 Double)) -> OrientedBoundingBox2D -> V2 Double
 queryOBB f = unsafeFromAcquire . ( f <=< acquireForeignPtr . rawOBB)
 
--- | The center point of an `OrientedBoundingBox`
+-- | The center point of an `OrientedBoundingBox2D`
 obb2DCenter :: OrientedBoundingBox2D -> V2 Double
 obb2DCenter = queryOBB (fmap (^. _xy) . liftIO . gpXYZToV3 <=< OBB.center)
 
@@ -100,27 +100,28 @@ getSide fxyz fLength = queryOBB $ \obb -> do
     len <- liftIO $ fLength obb
     return $ normalize side ^* len
 
--- | The "X" side of the oriented bounding box.
+obb2DSides :: OrientedBoundingBox2D -> (V2 Double, V2 Double)
+obb2DSides obb = 
+    let x =  getSide OBB.xDirection OBB.xHSize obb
+        y =  getSide OBB.yDirection OBB.yHSize obb
+        z =  getSide OBB.zDirection OBB.zHSize obb
+    in case sortOn (Down . quadrance) [x, y, z] of 
+        (a : b : _)  -> (a, b)
+        _ -> (zero, zero)
+
+-- | The longer side of the oriented bounding box.
 --
 -- This is measured from the center to one edge.
 -- So the length of this vector is /half/ of the side length of the bounding box.
 obb2DSideX :: OrientedBoundingBox2D -> V2 Double 
-obb2DSideX obb = 
-    let x =  getSide OBB.xDirection OBB.xHSize obb
-        y =  getSide OBB.yDirection OBB.yHSize obb
-        z =  getSide OBB.zDirection OBB.zHSize obb
-    in head $ sortOn (Down . quadrance) [x, y, z]
+obb2DSideX = fst . obb2DSides 
 
--- | The "Y" side of the oriented bounding box.
+-- | The shorter side of the oriented bounding box.
 --
 -- This is measured from the center to one edge.
 -- So the length of this vector is /half/ of the side length of the bounding box.
 obb2DSideY :: OrientedBoundingBox2D -> V2 Double 
-obb2DSideY obb =
-    let x =  getSide OBB.xDirection OBB.xHSize obb
-        y =  getSide OBB.yDirection OBB.yHSize obb
-        z =  getSide OBB.zDirection OBB.zHSize obb
-    in head . drop 1 $ sortOn (Down . quadrance) [x, y, z]
+obb2DSideY = snd . obb2DSides
     
 -- | Reify an `OrientedBoundingBox2D` as a `Shape`
 obbToShape :: OrientedBoundingBox2D -> Shape

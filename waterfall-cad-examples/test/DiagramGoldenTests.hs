@@ -64,7 +64,6 @@ import qualified Waterfall.TwoD.Offset as TwoD.Offset
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as T
-import Waterfall (paintWithColour)
 
 xmlToSvg :: String -> XML.Element -> Either String Svg.Document
 xmlToSvg fileDesc = maybe (Left $ "failed to parse " <> fileDesc) Right . Svg.parseSvgFile "file.svg" . BSC8.pack . XML.showTopElement 
@@ -225,7 +224,7 @@ standardSolidDiagram = withWidth 800 . Diagram.solidDiagram (V3 2 3 1)
 
 normalizeSize :: (V2 Double -> Double) -> Double -> Diagram -> Diagram
 normalizeSize getter target d = 
-    case Diagram.diagramBoundingBox d of 
+    case TwoD.AABB.axisAlignedBoundingBox2D d of 
         Just (lo, hi) -> 
             let s = getter (hi - lo)
             in TwoD.Transforms.uScale2D (target / s) d

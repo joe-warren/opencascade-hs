@@ -22,6 +22,7 @@ import Waterfall.SVG (writeDiagramSVG)
 import DarkModeSVG (writeDarkModeSVG)
 import Waterfall.IO (writeSTL, writeSTEP, writeGLTF, writeGLB, writeOBJ)
 import qualified Waterfall.Diagram as Diagram
+import qualified Waterfall.TwoD.BoundingBox.AxisAligned as TwoD.AABB
 import qualified Waterfall.Solids as Solids
 import qualified Waterfall.TwoD.Transforms as TwoD.Transforms
 import qualified Options.Applicative as OA
@@ -33,7 +34,7 @@ import LoosePartsExample (loosePartsExample)
 
 normalizeSize :: (V2 Double -> Double, Double) -> Diagram.Diagram -> Diagram.Diagram
 normalizeSize (getter, target) d = 
-    case Diagram.diagramBoundingBox d of 
+    case TwoD.AABB.axisAlignedBoundingBox2D d of 
         Just (lo, hi) -> 
             let s = getter (hi - lo)
             in TwoD.Transforms.uScale2D (target / s) d
