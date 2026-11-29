@@ -26,6 +26,7 @@ import qualified Waterfall.Sweep as Sweep
 import qualified Waterfall.Loft as Loft
 import qualified Waterfall.Fillet as Fillet
 import qualified Waterfall.Revolution as Revolution
+import qualified Waterfall.BoundingBox.AxisAligned as AABB
 import qualified Waterfall.SVG as SVG
 import Linear
 import qualified CsgExample
@@ -947,43 +948,81 @@ goldenSpec = GoldenGroup "Diagram Golden Tests"
                 )
             ]
         ]
-    , GoldenGroup "Revolutions" 
-        [ solidTest "partial revolution" "partialRevolution.svg" (
-            Revolution.revolutionByAngle 1 
-                (TwoD.Transforms.translate2D (unit _x ^* 1.5) Shape.unitCircle)
-            )
-        , solidTest "partial revolution II" "partialRevolutionII.svg" (
-                Revolution.revolutionByAngle 6
-                    (TwoD.Transforms.translate2D (unit _x ^* 0.5) Shape.unitSquare)
-            )
-        , solidTest "partial revolution negative" "partialRevolutionNegative.svg" (
-            Revolution.revolutionByAngle (negate 1) 
-                (TwoD.Transforms.translate2D (unit _x ^* 1.5) Shape.unitCircle)
-            )
-        , solidTest "revolution of shape cutting axis" "revolutionOfShapeCuttingAxis.svg" (
-                Revolution.revolution 
-                    ( Shapes.centeredSquare 
-                        & TwoD.Transforms.scale2D (V2 8 1)
-                        & TwoD.Transforms.translate2D (unit _x)
-                        & TwoD.Transforms.rotate2D (pi/8)
+    , GoldenGroup "Revolutions" $
+        let halveAtBoundingBoxCentre s =
+                case AABB.axisAlignedBoundingBox s of
+                    Nothing -> mempty
+                    Just (lo, hi) ->
+                        s `Booleans.intersection`
+                            (AABB.aabbToSolid (lo, hi) & Transforms.translate (unit _y ^* ((hi - lo) ^. _y / 2)))
+            lug z = Solids.centeredCube & Transforms.scale (V3 0.3 0.4 0.4) & Transforms.translate (V3 0.25 0 z)
+            skirting = Path2D.pathFrom zero
+                [ Path2D.lineRelative (V2 0.05 0.025)
+                , Path2D.lineRelative (V2 (-0.05) 0.075)
+                , Path2D.arcViaRelative (V2 0.05 0.05) (V2 0 0.1)
+                ]
+        in  [ solidTest "partial revolution" "partialRevolution.svg" (
+                Revolution.revolutionByAngle 1 
+                    (TwoD.Transforms.translate2D (unit _x ^* 1.5) Shape.unitCircle)
+                )
+            , solidTest "partial revolution II" "partialRevolutionII.svg" (
+                    Revolution.revolutionByAngle 6
+                        (TwoD.Transforms.translate2D (unit _x ^* 0.5) Shape.unitSquare)
+                )
+            , solidTest "partial revolution negative" "partialRevolutionNegative.svg" (
+                Revolution.revolutionByAngle (negate 1) 
+                    (TwoD.Transforms.translate2D (unit _x ^* 1.5) Shape.unitCircle)
+                )
+            , solidTest "revolution of shape cutting axis" "revolutionOfShapeCuttingAxis.svg" (
+                    Revolution.revolution 
+                        ( Shapes.centeredSquare 
+                            & TwoD.Transforms.scale2D (V2 8 1)
+                            & TwoD.Transforms.translate2D (unit _x)
+                            & TwoD.Transforms.rotate2D (pi/8)
+                        )
+                )
+            , solidTest "revolution of shape on axis" "revolutionOfShapeOnAxis.svg" (
+                    Revolution.revolution 
+                        ( Shapes.unitSquare 
+                            & TwoD.Transforms.scale2D (V2 8 1)
+                            & TwoD.Transforms.rotate2D (-pi/8)
+                        )
+                )
+            , diagramTest "silhouette of revolution" "silhouetteOfRevolution.svg" (
+                Shape.unitCircle 
+                    & TwoD.Transforms.translate2D (unit _x ^* 1.5)
+                    & Revolution.revolutionByAngle 1
+                    & Shape.silhouette
+                    & (<> TwoD.Transforms.scale2D (V2 0.1 1) Shape.unitSquare)
+                    & Diagram.shapeDiagram (Paint.paintWithColour Colour.red)
+                    & TwoD.Transforms.scale2D 50
+                )
+            , solidTest "revolution touching axis, halved at bounding box centre" "revolutionTouchingAxisHalved.svg"
+                ( halveAtBoundingBoxCentre
+                    ( Revolution.revolution
+                        ( Shape.makeShape $ Path2D.pathFrom zero
+                            [ Path2D.lineTo (V2 1.48 0)
+                            , Path2D.arcViaTo (V2 1.53 0.05) (V2 1.48 0.1)
+                            , Path2D.lineTo (V2 0.72 0.1)
+                            , Path2D.splice2D (TwoD.Transforms.scale2D (V2 1 2) (Path2D.line (V2 0.72 0) zero))
+                            ]
+                        ) <> lug 0.3
                     )
-            )
-        , solidTest "revolution of shape on axis" "revolutionOfShapeOnAxis.svg" (
-                Revolution.revolution 
-                    ( Shapes.unitSquare 
-                        & TwoD.Transforms.scale2D (V2 8 1)
-                        & TwoD.Transforms.rotate2D (-pi/8)
+                )
+            , solidTest "revolution of chess profile, halved at bounding box centre" "revolutionOfChessProfileHalved.svg"
+                ( halveAtBoundingBoxCentre
+                    ( Revolution.revolution
+                        ( Shape.makeShape . Path2D.pathFrom zero $ Path2D.splice2D <$>
+                            [ Path2D.line zero (V2 1.48 0)
+                            , skirting
+                            , TwoD.Transforms.scale2D (V2 1 1.7) (Path2D.bezier (V2 1.48 0) (V2 0.74 0) (V2 0.53 0.5) (V2 0.53 1))
+                            , Path2D.line (V2 0.53 0) (V2 0.72 0)
+                            , skirting
+                            , TwoD.Transforms.scale2D (V2 1 1.7) (Path2D.line (V2 0.72 0) zero)
+                            ]
+                        ) <> lug 2.3
                     )
-            )
-        , diagramTest "silhouette of revolution" "silhouetteOfRevolution.svg" (
-            Shape.unitCircle 
-                & TwoD.Transforms.translate2D (unit _x ^* 1.5)
-                & Revolution.revolutionByAngle 1
-                & Shape.silhouette
-                & (<> TwoD.Transforms.scale2D (V2 0.1 1) Shape.unitSquare)
-                & Diagram.shapeDiagram (Paint.paintWithColour Colour.red)
-                & TwoD.Transforms.scale2D 50
-            )
+                )
         ]
     , GoldenGroup "SVG"
         [ GoldenCase "read svg and make prism" "svgPrism.svg" $ do
