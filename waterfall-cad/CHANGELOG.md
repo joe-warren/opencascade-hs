@@ -8,6 +8,8 @@ and this project adheres to the
 
 ## Unreleased
 
+## 0.9.0.0
+
 ### Added 
 
 - Added conversions between `Waterfall.Colour.Colour` and the `Colour` type from [the colour package](https://hackage.haskell.org/package/colour) (`toDataColour` and `fromDataColour`)

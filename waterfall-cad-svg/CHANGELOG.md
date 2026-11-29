@@ -8,6 +8,8 @@ and this project adheres to the
 
 ## Unreleased
 
+# 0.9.0.0
+
 ### Fixed
 
 - Fixed a hang when reading relative quadratic Bezier commands ('t')
