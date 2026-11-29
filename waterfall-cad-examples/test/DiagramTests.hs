@@ -3,7 +3,7 @@ module DiagramTests
 ) where
 
 import qualified Waterfall.Diagram as Diagram
-import qualified Waterfall.Solids as Solids
+import qualified Waterfall.Solid as Solid
 import qualified Waterfall.Paint as Paint
 import qualified Waterfall.Colour as Colour
 import qualified Waterfall.TwoD.Shape as Shape
@@ -40,7 +40,7 @@ diagramTests = testGroup "Diagram"
                         <> assertApproxEqual "hi is correct" 1e-6 0 (distance hi (V2 1 3))
 
         , testCase "diagram of unit cube from above" $
-            case TwoD.AABB.axisAlignedBoundingBox2D (Diagram.solidDiagram (V3 0 0 1) Solids.unitCube) of
+            case TwoD.AABB.axisAlignedBoundingBox2D (Diagram.solidDiagram (V3 0 0 1) Solid.unitCube) of
                 Nothing -> assertFailure "expected a bounding box"
                 Just (lo, hi) ->
                     assertApproxEqual "is a unit square" 1e-6 0 (distance (hi - lo) (V2 1 1))
