@@ -185,9 +185,9 @@ library
     , lens ==5.*
     , linear >=1.21 && <2
     , opencascade-hs >=0.9.0.0 && <0.10
-    , optparse-applicative >=0.17 && <0.19
+    , optparse-applicative >=0.17 && <0.20
     , parsec ==3.1.*
-    , parser-combinators >=1.2 && <1.4
+    , parser-combinators >=1.2 && <1.5
     , raw-strings-qq >=1.1 && <2
     , svg-tree >=0.6 && <1
     , text ==2.*
@@ -208,9 +208,9 @@ executable waterfall-cad-examples
     , lens ==5.*
     , linear >=1.21 && <2
     , opencascade-hs >=0.9.0.0 && <0.10
-    , optparse-applicative >=0.17 && <0.19
+    , optparse-applicative >=0.17 && <0.20
     , parsec ==3.1.*
-    , parser-combinators >=1.2 && <1.4
+    , parser-combinators >=1.2 && <1.5
     , raw-strings-qq >=1.1 && <2
     , svg-tree >=0.6 && <1
     , text ==2.*
@@ -247,9 +247,9 @@ test-suite waterfall-cad-tests
     , linear >=1.21 && <2
     , mtl
     , opencascade-hs >=0.9.0.0 && <0.10
-    , optparse-applicative >=0.17 && <0.19
+    , optparse-applicative >=0.17 && <0.20
     , parsec ==3.1.*
-    , parser-combinators >=1.2 && <1.4
+    , parser-combinators >=1.2 && <1.5
     , rasterific-svg
     , raw-strings-qq >=1.1 && <2
     , resourcet
